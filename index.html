@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GFS forecast · next 4 days from 10 December 2026 · 3D</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#e8eef5;--mut:#9fb3c8;--acc:#7fb2ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#24476d 0%,#0b1b2c 60%,#07121e 100%);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;display:grid;place-items:center;padding:40px 18px}
+main{width:min(980px,100%)}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 32px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+a.card{display:block;text-decoration:none;color:inherit;background:rgba(9,22,37,.72);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:20px 20px 18px;transition:transform .15s,border-color .15s}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px);border-color:var(--acc);outline:none}
+.res{font-size:34px;font-weight:700;color:#fff}.res small{font-size:15px;color:var(--mut);font-weight:400}
+.card h2{margin:6px 0 4px;font-size:18px}
+.card p{margin:0;color:var(--mut);font-size:14px}
+.go{margin-top:14px;color:var(--acc);font-weight:600;font-size:14px}
+.sw{height:120px;border-radius:10px;margin-bottom:14px;background-size:cover!important;background-position:center!important;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0)),none center/cover}
+footer{margin-top:28px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>GFS forecast · next 4 days from 10 December 2026</h1>
+  <p class="sub">Global Forecast System (NOAA/NCEP) run of 2026-12-10 18 UTC, hourly from +0 to +96 h. Choose a region to explore forecast clouds, rain, snow and surface wind in 3D.</p>
+  <div class="grid">
+    <a class="card" href="ssa.html"><div class="sw" style="background-image:url(ssa_terrain.jpg)"></div><div class="res">25 km <small>GFS 0.25°</small></div><h2>Southern South America</h2><p>Southeast Pacific, Chile and Argentina, about 17°S to 56°S.</p><div class="go">Open 3D viewer →</div></a>
+    <a class="card" href="csc.html"><div class="sw" style="background-image:url(csc_terrain.jpg)"></div><div class="res">12 km <small>GFS 0.25°</small></div><h2>Central-southern Chile and the Andes</h2><p>Coast, Central Valley and Andes from Coquimbo to Aysén, about 29°S to 44°S.</p><div class="go">Open 3D viewer →</div></a>
+  </div>
+  <footer>Model forecast, not observations · Deniz Bozkurt, Department of Meteorology, Universidad de Valparaíso · CR2, Chile</footer>
+</main>
+</body>
+</html>
