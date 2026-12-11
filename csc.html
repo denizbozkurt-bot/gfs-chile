@@ -76,7 +76,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
   <label class="row"><i class="sw" style="background:linear-gradient(90deg,#9fdcff,#f5e663,#ff4b5c)"></i><span>Wind at 10 m</span><input type="checkbox" class="tg" id="tW" checked></label>
   <div class="wr"></div><div class="wk"><i>0</i><i>30</i><i>60</i><i>90</i><i>120 km/h</i></div>
   <div id="xL" style="display:none">
-  <label class="row"><i class="sw" style="background:linear-gradient(180deg,rgba(143,227,255,.95),rgba(143,227,255,.25))"></i><span>Freezing level<small>0 °C surface · snow line on the Andes</small></span><input type="checkbox" class="tg" id="tF"></label>
+  <label class="row"><i class="sw" style="background:linear-gradient(180deg,rgba(143,227,255,.95),rgba(143,227,255,.25))"></i><span>Freezing level<small>0 °C level where it meets the terrain (snow line)</small></span><input type="checkbox" class="tg" id="tF"></label>
   <label class="row"><i class="sw" style="background:linear-gradient(90deg,#ffe066,#ff9a3c,#ff4b5c,#c13cff)"></i><span>Atmospheric rivers<small>water vapour transport (IVT)</small></span><input type="checkbox" class="tg" id="tI"></label>
   <div class="wr" style="background:linear-gradient(90deg,#ffe066,#ff9a3c,#ff4b5c,#c13cff)"></div><div class="wk"><i>250</i><i>500</i><i>750</i><i>1000 kg/m/s</i></div>
   <label class="row"><i class="sw" style="background:repeating-linear-gradient(90deg,#ffe08a 0 2px,transparent 2px 6px);opacity:.75"></i><span>Isobars<small>sea-level pressure, every 4 hPa</small></span><input type="checkbox" class="tg" id="tB" checked></label>
@@ -314,10 +314,24 @@ function ivtTex(IU,IV){const d=new Uint8Array(NN*4);for(let k=0;k<NN;k++){const 
 // freezing level: translucent sheet at the 0 °C height
 const fidx=(()=>{const a=new Uint32Array((nx-1)*(ny-1)*6);let q=0;for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const k=j*nx+i;a.set([k,k+1,k+nx,k+1,k+nx+1,k+nx],q);q+=6}return new THREE.BufferAttribute(a,1)})();
 function frzGeo(f){const p=new Float32Array(NN*3),c=new Float32Array(NN*4);
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,h=f[k]===255?0:f[k]*.05;p.set([i*dx,h,-j*dx],k*3);c.set([.56,.89,1,f[k]===255?0:.2],k*4)}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,h=f[k]===255?0:f[k]*.05,gd=groundAt(i*dx,j*dx),a=f[k]===255?0:.32*Math.min(1,Math.max(0,1-(h-gd)/1.0));
+    p.set([i*dx,h,-j*dx],k*3);c.set([.56,.89,1,a],k*4)}            // sheet only close to the terrain
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,4));g.setIndex(fidx);return g}
+// snow line: where the terrain meets the 0 °C level (bright line) and icy tint on terrain above it
+function frzLine(f){const v=new Float32Array(NN);for(let k=0;k<NN;k++){const i=k%nx,j=(k-i)/nx;v[k]=f[k]===255?-9:groundAt(i*dx,j*dx)-f[k]*.05}
+  const pos=[];for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const k=j*nx+i,a=v[k],b=v[k+1],c=v[k+nx+1],d=v[k+nx],pts=[];
+    const e=(p,q,x0,y0,x1,y1)=>{if((p<0)!==(q<0)){const t=-p/(q-p);pts.push([(x0+(x1-x0)*t)*dx,(y0+(y1-y0)*t)*dx])}};
+    e(a,b,i,j,i+1,j);e(b,c,i+1,j,i+1,j+1);e(d,c,i,j+1,i+1,j+1);e(a,d,i,j,i,j+1);
+    for(let m=0;m+1<pts.length;m+=2){const [x0,y0]=pts[m],[x1,y1]=pts[m+1];pos.push(x0,groundAt(x0,y0)+.1,-y0,x1,groundAt(x1,y1)+.1,-y1)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  const d=new Uint8Array(NN*4);for(let k=0;k<NN;k++)if(v[k]>0){d.set([215,243,255],k*4);d[k*4+3]=Math.round(60+60*Math.min(1,v[k]/1.5))}
+  const t=new THREE.DataTexture(d,nx,ny,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return [g,t]}
 const fmesh=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
-fmesh.renderOrder=5;fmesh.frustumCulled=false;fmesh.visible=false;G.add(fmesh);
+fmesh.renderOrder=5;fmesh.frustumCulled=false;G.add(fmesh);
+const fline=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x8fe3ff,transparent:true,opacity:.95}));fline.renderOrder=3;fline.frustumCulled=false;G.add(fline);
+const ftmat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-1.5});
+const ftint=new THREE.Mesh(tg,ftmat);ftint.renderOrder=1.2;G.add(ftint);
+const frzG=[fmesh,fline,ftint];frzG.forEach(o=>o.visible=false);
 // isobars: marching squares on sea-level pressure, draped on the terrain
 function isoGeo(slp){const v=new Float32Array(NN);let lo=1e9,hi=-1e9;for(let k=0;k<NN;k++){v[k]=940+slp[k]/2;lo=Math.min(lo,v[k]);hi=Math.max(hi,v[k])}
   const pos=[];for(let L=Math.ceil(lo/4)*4;L<=hi;L+=4)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const k=j*nx+i,a=v[k],b=v[k+1],c=v[k+nx+1],d=v[k+nx],pts=[];
@@ -338,9 +352,9 @@ async function load(n){if(steps[n])return steps[n];if(pend[n])return pend[n];ret
   if(X){T.frz=u.subarray(P+6*NN,P+7*NN);T.IU=new Int8Array(u.buffer,u.byteOffset+P+7*NN,NN);T.IV=new Int8Array(u.buffer,u.byteOffset+P+8*NN,NN);
     T.slp=u.subarray(P+9*NN,P+10*NN);T.t2=new Int8Array(u.buffer,u.byteOffset+P+10*NN,NN);T.acc=new Uint16Array(u.slice(P+11*NN,P+13*NN).buffer)}
   const [rg,sg]=rainGeo(T);steps[n]={cg:cloudGeo(T),rg,sg,rn:T.rain,sn:T.snow,base:T.base,pr:T.pr,ptex:precipTex(T.rain,T.snow,T.pr),U:T.U,V:T.V};
-  if(X)Object.assign(steps[n],{frz:T.frz,IU:T.IU,IV:T.IV,slp:T.slp,t2:T.t2,acc:T.acc,fg:frzGeo(T.frz),itex:ivtTex(T.IU,T.IV),ig:isoGeo(T.slp)});
+  if(X)Object.assign(steps[n],{frz:T.frz,IU:T.IU,IV:T.IV,slp:T.slp,t2:T.t2,acc:T.acc,fg:frzGeo(T.frz),fl:frzLine(T.frz),itex:ivtTex(T.IU,T.IV),ig:isoGeo(T.slp)});
   $('ldn').textContent=steps.filter(Boolean).length<NT?`Loading hours… ${steps.filter(Boolean).length}/${NT}`:'';window.fitLC&&fitLC();return steps[n]})()}
-async function show(n){const s=await load(n);cur=n;clouds.geometry=s.cg;rainL.geometry=s.rg;snowP.geometry=s.sg;U=s.U;V=s.V;pmat.map=s.ptex;pmat.needsUpdate=true;if(s.fg){fmesh.geometry=s.fg;imat.map=s.itex;imat.needsUpdate=true;iso.geometry=s.ig}if(probeAt)probe(probeAt);
+async function show(n){const s=await load(n);cur=n;clouds.geometry=s.cg;rainL.geometry=s.rg;snowP.geometry=s.sg;U=s.U;V=s.V;pmat.map=s.ptex;pmat.needsUpdate=true;if(s.fg){fmesh.geometry=s.fg;fline.geometry=s.fl[0];ftmat.map=s.fl[1];ftmat.needsUpdate=true;imat.map=s.itex;imat.needsUpdate=true;iso.geometry=s.ig}if(probeAt)probe(probeAt);
   $('tm').textContent=local(M.times[n].utc)+(M.times[n].lead!=null?` · +${M.times[n].lead} h`:'');$('sT').value=n}
 const start=M.start||0;
 $('ld').textContent='';$('tm').textContent='Loading hour…';
@@ -360,7 +374,7 @@ $('tC').onchange=e=>clouds.visible=e.target.checked;
 $('tR').onchange=e=>rainL.visible=e.target.checked;
 snowP.visible=false;
 if(M.extras){$('xL').style.display='block';$('pSm').textContent='model rate · blue rain · violet snow'}else iso.visible=false;
-$('tF').onchange=e=>fmesh.visible=e.target.checked;$('tI').onchange=e=>imesh.visible=e.target.checked;$('tB').onchange=e=>iso.visible=e.target.checked&&!!M.extras;
+$('tF').onchange=e=>frzG.forEach(o=>o.visible=e.target.checked);$('tI').onchange=e=>imesh.visible=e.target.checked;$('tB').onchange=e=>iso.visible=e.target.checked&&!!M.extras;
 $('tP').onchange=e=>pmesh.visible=e.target.checked;
 $('tW').onchange=e=>wind.visible=e.target.checked;
 $('tL').onchange=e=>labels.visible=e.target.checked;
